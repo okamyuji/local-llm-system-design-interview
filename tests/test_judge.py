@@ -306,6 +306,18 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual((rec["status"], rec["dir"], rec["q"], rec["model"], rec["run"]), ("ok", "m", 1, "opus55", 0))
         self.assertEqual(rec["judgment"]["criteria"][0]["score"], 1)
 
+    def test_ok_record_keeps_usage_and_stop_reason(self):
+        result = succeeded("m__q1__opus55__r0", make_judgment([1, 2, 3, 4, 5], ["二重販売"]))
+        usage = {"input_tokens": 10, "cache_read_input_tokens": 900, "output_tokens": 3000}
+        result["result"]["message"].update(stop_reason="end_turn", usage=usage)
+        rec = judge.classify(result, self.ANSWERS)
+        self.assertEqual((rec["stop_reason"], rec["usage"]), ("end_turn", usage))
+
+    def test_invalid_record_keeps_usage(self):
+        result = succeeded("m__q1__opus55__r0", '{"truncated": fal')
+        result["result"]["message"]["usage"] = {"output_tokens": 4096}
+        self.assertEqual(judge.classify(result, self.ANSWERS)["usage"], {"output_tokens": 4096})
+
     def test_errored_is_kept_without_judgment(self):
         rec = judge.classify({"custom_id": "m__q1__opus55__r0", "result": {"type": "errored", "error": {}}}, self.ANSWERS)
         self.assertEqual(rec["status"], "errored")
