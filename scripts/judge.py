@@ -332,11 +332,12 @@ def classify(result: dict, answers: dict[tuple[str, int], str]) -> dict:
     outcome = result["result"]
     if outcome["type"] != "succeeded":
         return {**rec, "status": outcome["type"]}
-    text = "".join(b.get("text", "") for b in outcome["message"]["content"] if b.get("type") == "text")
+    message = outcome["message"]
+    rec |= {"stop_reason": message.get("stop_reason"), "usage": message.get("usage")}
+    text = "".join(b.get("text", "") for b in message["content"] if b.get("type") == "text")
     judgment, error, fabricated = validate_judgment(text, answers[(dir_name, q)])
     if error:
-        return {**rec, "status": "invalid", "error": error, "fabricated": fabricated, "raw": text,
-                "stop_reason": outcome["message"].get("stop_reason")}
+        return {**rec, "status": "invalid", "error": error, "fabricated": fabricated, "raw": text}
     return {**rec, "status": "ok", "judgment": judgment}
 
 
